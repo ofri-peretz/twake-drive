@@ -84,11 +84,15 @@ describe('loadLocales', () => {
 
 describe('getDriveI18n', () => {
   afterEach(() => {
-    delete window.I18N_OVERRIDES
+    document.body.innerHTML = ''
   })
 
   it('translates in the loaded locale with the wording of the deployment', async () => {
-    window.I18N_OVERRIDES = { fr: { greeting: 'Salut' } }
+    const node = document.createElement('div')
+    node.dataset.cozy = JSON.stringify({
+      flags: { 'drive.i18n-overrides': { fr: { greeting: 'Salut' } } }
+    })
+    document.body.appendChild(node)
     await loadLocales('fr', makeLocaleLoader())
 
     const { t, lang } = getDriveI18n()

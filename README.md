@@ -163,28 +163,30 @@ Reports are scrubbed before they leave the browser, see `src/lib/sentryScrub.js`
 public pages authenticate with the sharecode carried in their URL, and download
 and thumbnail links hold their secret in the path.
 
-### Custom wording (`i18n-overrides.js`)
+### Custom wording (`drive.i18n-overrides`)
 
 A deployment can replace texts of Drive with its own wording, without a build: for example « Drives d'unité » in place of « Drives d'équipe ».
 
-The three pages of Drive (the app, the public share pages and the intents) load `//<instance>/assets/i18n-overrides.js` from the stack before the app, so the file is a [dynamic asset](https://docs.cozy.io/en/cozy-stack/cli/cozy-stack_assets_add/) of the context of the instances. Per language, it gives the dotted path of each text in `src/locales/<lang>.json` and the text to show instead; keep the `%{placeholders}` of the text you replace. See `docs/i18n-overrides.example.js`:
+The texts are the `drive.i18n-overrides` [feature flag](https://docs.cozy.io/en/cozy-stack/settings/#feature-flags), which the stack writes in the `data-cozy` of the three pages of Drive (the app, the public share pages and the intents): Drive reads it as the page loads, with no request. Per language, it gives the dotted path of each text in `src/locales/<lang>.json` and the text to show instead; keep the `%{placeholders}` of the text you replace. For the instances of a context, set it under the `features` of the context in the configuration of the stack (`cozy.yaml`), see `docs/i18n-overrides.example.yaml`:
 
-```js
-var I18N_OVERRIDES = {
-  fr: {
-    'Nav.item_shared_drives': "Drives d'unité",
-    'toolbar.sharings_tab_drives': "Drives d'unité"
-  }
-}
+```yaml
+contexts:
+  my-context:
+    features:
+      drive.i18n-overrides:
+        fr:
+          Nav.item_shared_drives: "Drives d'unité"
+          toolbar.sharings_tab_drives: "Drives d'unité"
 ```
+
+For a single instance:
 
 ```sh
-$ cozy-stack assets add --context <context> --name /i18n-overrides.js \
-    --url file:///path/to/i18n-overrides.js \
-    --shasum $(sha256sum /path/to/i18n-overrides.js | cut -d' ' -f1)
+$ cozy-stack features flags --domain <instance> \
+    '{"drive.i18n-overrides": {"fr": {"Nav.item_shared_drives": "Drives d\u0027unité"}}}'
 ```
 
-The asset is optional: without it, the product texts show. An asset of the context replaces the one of the `default` context, which applies to every context without its own. A language without overrides, or a text not overridden, keeps the product text; a key the product does not have changes nothing, and a value that is not a text is left out with a warning in the browser console. Drive hands it to the `overrides` option of [twake-i18n](https://github.com/linagora/cozy-libs/tree/master/packages/twake-i18n); the stack serves it with `Cache-Control: no-cache`, so a change shows on the next reload. Only the texts of Drive itself change, not the ones the libraries it embeds (cozy-sharing, cozy-viewer, cozy-ui, the bar) bring with their own locales.
+The flag is optional: without it, the product texts show. A language without overrides, or a text not overridden, keeps the product text; a key the product does not have changes nothing, and a value that is not a text is left out with a warning in the browser console. Drive hands it to the `overrides` option of [twake-i18n](https://github.com/linagora/cozy-libs/tree/master/packages/twake-i18n); a change shows on the next load of the page. Only the texts of Drive itself change, not the ones the libraries it embeds (cozy-sharing, cozy-viewer, cozy-ui, the bar) bring with their own locales.
 
 ### Tests
 

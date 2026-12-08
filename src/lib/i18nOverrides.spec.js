@@ -1,4 +1,4 @@
-import { makePolyglot } from './i18nOverrides'
+import { getI18nOverrides, makePolyglot } from './i18nOverrides'
 
 const dictionaries = {
   en: { Nav: { item_shared_drives: 'Team drives', item_drive: 'Files' } },
@@ -6,11 +6,38 @@ const dictionaries = {
 }
 const dictRequire = lang => dictionaries[lang]
 
-describe('makePolyglot', () => {
-  afterEach(() => {
-    delete window.I18N_OVERRIDES
+const setFlags = flags => {
+  document.body.innerHTML = ''
+  const node = document.createElement('div')
+  node.dataset.cozy = JSON.stringify({ domain: 'cozy.example', flags })
+  document.body.appendChild(node)
+}
+
+afterEach(() => {
+  document.body.innerHTML = ''
+})
+
+describe('getI18nOverrides', () => {
+  it('reads the drive.i18n-overrides flag of the page', () => {
+    const overrides = { fr: { 'Nav.item_shared_drives': "Drives d'unité" } }
+    setFlags({ 'drive.i18n-overrides': overrides })
+
+    expect(getI18nOverrides()).toEqual(overrides)
   })
 
+  it('gives nothing without the flag, a page without data or a flag that is not an object', () => {
+    setFlags({ 'other.flag': true })
+    expect(getI18nOverrides()).toBeNull()
+
+    document.body.innerHTML = ''
+    expect(getI18nOverrides()).toBeNull()
+
+    setFlags({ 'drive.i18n-overrides': true })
+    expect(getI18nOverrides()).toBeNull()
+  })
+})
+
+describe('makePolyglot', () => {
   it('shows the texts of the product without overrides', () => {
     const polyglot = makePolyglot('fr', dictRequire)
 
@@ -18,10 +45,12 @@ describe('makePolyglot', () => {
   })
 
   it('shows the wording of the deployment for the language', () => {
-    window.I18N_OVERRIDES = {
-      en: { 'Nav.item_shared_drives': 'Unit drives' },
-      fr: { 'Nav.item_shared_drives': "Drives d'unité" }
-    }
+    setFlags({
+      'drive.i18n-overrides': {
+        en: { 'Nav.item_shared_drives': 'Unit drives' },
+        fr: { 'Nav.item_shared_drives': "Drives d'unité" }
+      }
+    })
 
     const polyglot = makePolyglot('fr', dictRequire)
 
@@ -30,7 +59,11 @@ describe('makePolyglot', () => {
   })
 
   it('keeps the texts of a language without overrides', () => {
-    window.I18N_OVERRIDES = { en: { 'Nav.item_shared_drives': 'Unit drives' } }
+    setFlags({
+      'drive.i18n-overrides': {
+        en: { 'Nav.item_shared_drives': 'Unit drives' }
+      }
+    })
 
     const polyglot = makePolyglot('fr', dictRequire)
 
